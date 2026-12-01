@@ -187,6 +187,48 @@ def test_imf_economy_code_reaches_codes_csv() -> None:
     )
 
 
+def test_iati_organization_codes_reach_codes_csv() -> None:
+    """Each IATI code renders a row, on an organisation and on a country alike.
+
+    IATI's register spans organisations and places, and one organisation can carry
+    more than one of its codes.
+    """
+    iati = entity("P45", kind=Kind.PROPERTY, id="iatiOrganizationCode")
+    organization = entity(
+        "Q20",
+        dcid="dcid:Organization",
+        label="Organization",
+        claims={"P3": [ref("Q1")]},
+    )
+    country = entity(
+        "Q21", dcid="dcid:Country", label="Country", claims={"P3": [ref("Q1")]}
+    )
+    ministry = entity(
+        "Q95",
+        id="MinistryOfForeignAffairsNorway",
+        label="Ministry of Foreign Affairs (Norway)",
+        description="d",
+        claims={
+            "P3": [ref("Q20")],
+            "P45": [lit("NO-BRC-972417920"), lit("NO-BRC-972417920-1")],
+        },
+    )
+    netherlands = entity(
+        "Q96",
+        dcid="dcid:country/NLD",
+        label="Netherlands",
+        claims={"P3": [ref("Q21")], "P45": [lit("XM-DAC-7")]},
+    )
+    g = graph(*bench_vocab(), iati, organization, country, ministry, netherlands)
+    assert codes.render(g).splitlines()[1:] == [
+        "dcid:Country,XM-DAC-7,dcid:country/NLD,Netherlands,iatiOrganizationCode",
+        "dcid:Organization,NO-BRC-972417920,dcid:MinistryOfForeignAffairsNorway,"
+        "Ministry of Foreign Affairs (Norway),iatiOrganizationCode",
+        "dcid:Organization,NO-BRC-972417920-1,dcid:MinistryOfForeignAffairsNorway,"
+        "Ministry of Foreign Affairs (Norway),iatiOrganizationCode",
+    ]
+
+
 def test_a_currency_renders_a_row_per_register_it_belongs_to() -> None:
     """Codes from two registers on one entity render a row each, one dcid.
 

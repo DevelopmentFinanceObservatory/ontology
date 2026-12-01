@@ -1063,6 +1063,54 @@ def test_a4_values_inside_the_range_pass() -> None:
     assert advisories(result, "A4") == []
 
 
+def _place_chain(*, linked: bool) -> list[Entity]:
+    """parentEntity (P47), ranging over Place (Q160); a Country reference (Q161),
+    under Place only when `linked`; a country (Q162) typed Country; and an agency
+    (Q164) of a class under Thing (Q163) naming that country as its parent."""
+    country_claims = {"P3": [ref("Q1")]}
+    if linked:
+        country_claims["P4"] = [ref("Q160")]
+    return [
+        entity(
+            "P47",
+            kind=Kind.PROPERTY,
+            id="parentEntity",
+            label="parent entity",
+            description="d",
+            claims={"P6": [ref("Q163")], "P7": [ref("Q160")]},
+        ),
+        entity("Q160", dcid="dcid:Place", claims={"P3": [ref("Q1")]}),
+        entity("Q161", dcid="dcid:Country", claims=country_claims),
+        entity("Q162", dcid="dcid:country/NLD", claims={"P3": [ref("Q161")]}),
+        entity(
+            "Q163",
+            id="SomeClass",
+            label="c",
+            description="d",
+            claims={"P3": [ref("Q1")], "P4": [ref("Q4")]},
+        ),
+        entity(
+            "Q164",
+            id="SomeAgency",
+            label="a",
+            description="d",
+            claims={"P3": [ref("Q163")], "P47": [ref("Q162")]},
+        ),
+    ]
+
+
+def test_a4_follows_a_superclass_a_reference_states() -> None:
+    """A range naming Place covers a country once Country states it is under Place."""
+    result = validate.validate(graph(*bench_vocab(), *_place_chain(linked=True)))
+    assert advisories(result, "A4") == []
+
+
+def test_a4_cannot_follow_a_superclass_the_bench_does_not_state() -> None:
+    """Without the link, the country's place in Place is invisible: A4."""
+    result = validate.validate(graph(*bench_vocab(), *_place_chain(linked=False)))
+    assert [f.predicate for f in advisories(result, "A4")] == ["parentEntity"]
+
+
 def test_a4_text_with_a_data_type_in_the_range_passes() -> None:
     """A DAC code is text, and its range is Text."""
     result = _validate(_coded("Q150", typed="Q141"))
