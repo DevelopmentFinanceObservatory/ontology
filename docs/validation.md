@@ -83,8 +83,9 @@ any node the DFO emits, and no list here decides whether it belongs there: the
 property's own `domainIncludes` and `rangeIncludes` do, through
 [A3 and A4](#advisories-a1a4). A newly minted property therefore compiles on
 its first run. Most may be stated any number of times. A few hold one value per
-node, such as the ISO currency codes and the M49 code, and a second statement
-is a cardinality miss; `SINGLE_VALUED` in `rules/shape.py` names them. A Data
+node, such as the ISO currency codes, the M49 code and an entity's
+`parentEntity`, and a second statement is a cardinality miss; `SINGLE_VALUED` in
+`rules/shape.py` names them. A Data
 Commons property reused on the bench is rejected unless a shape lists it,
 because its domain and range live in Data Commons, where nothing here can
 check them.

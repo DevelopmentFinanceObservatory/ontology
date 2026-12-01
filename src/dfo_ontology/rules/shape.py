@@ -45,10 +45,11 @@ ALLOWED[Shape.VALUE_OR_INDIVIDUAL] = {
 # code per thing: ISO one per currency, M49 one per country, area or region, the
 # IMF one per economy or group of economies, and the World Bank's economy and
 # counterpart lists one per economy and per creditor. A value's own code
-# identifies it, and a currency has one status. Any other minted property may
-# repeat: DAC reaches one thing through several codes, a concept can sit in more
-# than one World Bank list, a grouping lists every member, and several places
-# share one national currency.
+# identifies it, a currency has one status, and an entity has one parent, the
+# nearest body that controls it. Any other minted property may repeat: DAC
+# reaches one thing through several codes, an organisation can carry more than
+# one IATI code, a concept can sit in more than one World Bank list, a grouping
+# lists every member, and several places share one national currency.
 SINGLE_VALUED = frozenset(
     {
         "classificationCode",
@@ -57,6 +58,7 @@ SINGLE_VALUED = frozenset(
         "iso4217AlphaCode",
         "iso4217NumericCode",
         "m49Code",
+        "parentEntity",
         "wbCounterpartCode",
         "wbEconomyCode",
     }

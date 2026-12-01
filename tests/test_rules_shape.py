@@ -493,6 +493,63 @@ def test_s6_m49_code_at_most_once() -> None:
     assert any(f.predicate == "m49Code" for f in errors(result, "S6"))
 
 
+def test_s6_carries_several_iati_organization_codes() -> None:
+    """An organisation may carry every IATI code its data uses."""
+    iati = entity("P22", kind=Kind.PROPERTY, id="iatiOrganizationCode")
+    a_class = entity(
+        "Q11", id="SomeClass", claims={"P3": [ref("Q1")], "P4": [ref("Q4")]}
+    )
+    e = entity(
+        "Q10",
+        id="MinistryOfForeignAffairsNorway",
+        label="Ministry of Foreign Affairs (Norway)",
+        description="d",
+        claims={
+            "P3": [ref("Q11")],
+            "P22": [lit("NO-BRC-972417920"), lit("NO-BRC-972417920-1")],
+        },
+    )
+    result = validate.validate(graph(*bench_vocab(), iati, a_class, e))
+    assert errors(result, "S6") == []
+
+
+def _parent_vocab() -> list[Entity]:
+    """parentEntity (P23), a class under Thing (Q11) and two bodies typed to it,
+    a ministry (Q12) and a country (Q13)."""
+    return [
+        entity("P23", kind=Kind.PROPERTY, id="parentEntity"),
+        entity("Q11", id="SomeClass", claims={"P3": [ref("Q1")], "P4": [ref("Q4")]}),
+        entity("Q12", id="SomeMinistry", label="m", claims={"P3": [ref("Q11")]}),
+        entity("Q13", id="SomeCountry", label="c", claims={"P3": [ref("Q11")]}),
+    ]
+
+
+def test_s6_carries_one_parent_entity() -> None:
+    """An entity may name its parent."""
+    agency = entity(
+        "Q10",
+        id="SomeAgency",
+        label="a",
+        claims={"P3": [ref("Q11")], "P23": [ref("Q12")]},
+    )
+    result = validate.validate(graph(*bench_vocab(), *_parent_vocab(), agency))
+    assert errors(result, "S6") == []
+
+
+def test_s6_parent_entity_at_most_once() -> None:
+    """An entity has one parent, the nearest body that controls it."""
+    agency = entity(
+        "Q10",
+        id="SomeAgency",
+        label="a",
+        claims={"P3": [ref("Q11")], "P23": [ref("Q12"), ref("Q13")]},
+    )
+    result = validate.validate(graph(*bench_vocab(), *_parent_vocab(), agency))
+    assert [(f.entity, f.predicate, f.message) for f in errors(result, "S6")] == [
+        (agency, "parentEntity", "must be stated at most once")
+    ]
+
+
 def test_s6_carries_the_imf_economy_code() -> None:
     """An individual may state its IMF economy code."""
     imf = entity("P21", kind=Kind.PROPERTY, id="imfEconomyCode")
