@@ -4,7 +4,7 @@
 excludes them, structurally, for every shape. Each shape lists the structural
 statements it may carry. A property the DFO mints may sit on any node the DFO
 emits, and where it belongs is A3's and A4's question; a reference emits no
-node, so it carries only codes.
+node, so it carries only its Data Commons typing and codes.
 """
 
 from dfo_ontology import config, shapes
@@ -17,8 +17,11 @@ type Counts = dict[str, tuple[int, int | None]]
 # nothing, so it has nothing to flag.
 PROVISIONAL: Counts = {"isProvisional": (0, 1)}
 
+# A reference may restate where Data Commons places its class (Country under
+# AdministrativeArea, under Place), so A3 and A4 can follow the chain to a
+# domain or range that names the broader class. It emits nothing.
 ALLOWED: dict[Shape, Counts] = {
-    Shape.REFERENCE: {"typeOf": (0, 1)},
+    Shape.REFERENCE: {"typeOf": (0, 1), "subClassOf": (0, None)},
     Shape.MINTED_PROPERTY: {
         "domainIncludes": (1, None),
         "rangeIncludes": (1, None),

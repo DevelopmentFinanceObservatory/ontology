@@ -80,11 +80,22 @@ def test_s1_reference_may_carry_the_imf_economy_code() -> None:
 
 
 def test_s1_reference_disallowed_predicate() -> None:
-    """A reference carrying subClassOf, which S1 does not allow, is S1."""
-    e = entity("Q10", dcid="schema:Foo", claims={"P4": [ref("Q4")]})
-    result = validate.validate(graph(*bench_vocab(), e))
+    """A reference carrying specializationOf, which S1 does not allow, is S1."""
+    target = entity("Q11", dcid="schema:Bar")
+    e = entity("Q10", dcid="schema:Foo", claims={"P8": [ref("Q11")]})
+    result = validate.validate(graph(*bench_vocab(), target, e))
     s1 = errors(result, "S1")
-    assert any(f.predicate == "subClassOf" for f in s1)
+    assert any(f.predicate == "specializationOf" for f in s1)
+
+
+def test_s1_reference_may_state_its_superclasses() -> None:
+    """A reference may restate where Data Commons places its class."""
+    place = entity("Q11", dcid="dcid:Place", claims={"P3": [ref("Q1")]})
+    country = entity(
+        "Q10", dcid="dcid:Country", claims={"P3": [ref("Q1")], "P4": [ref("Q11")]}
+    )
+    result = validate.validate(graph(*bench_vocab(), place, country))
+    assert errors(result, "S1") == []
 
 
 # --- S2: minted working-set property ------------------------------------------
