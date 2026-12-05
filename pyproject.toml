@@ -38,8 +38,8 @@ dev = [
 # than the window needs a per-package exception, for example
 # `exclude-newer-package = { certifi = false }`, removed once it ages past it.
 exclude-newer = "7 days"
-# Relative `exclude-newer` durations need uv 0.9.17 or later.
-required-version = ">=0.9.17"
+# uv 0.9.17 added relative durations and 0.9.25 the per-package `false` opt-out.
+required-version = ">=0.9.25"
 
 [tool.ruff]
 line-length = 88

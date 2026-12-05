@@ -2,7 +2,9 @@ version: 2
 
 # Weekly version updates, one grouped pull request per ecosystem. The 7-day
 # cooldown matches `exclude-newer` in pyproject.toml, so Dependabot proposes no
-# release that uv would refuse to lock. Security updates ignore the cooldown.
+# release that uv would refuse to lock. Security updates skip the cooldown but
+# not `exclude-newer`: a fix released less than seven days ago needs an
+# `exclude-newer-package` entry, as the README describes.
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -10,6 +12,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: ci
     groups:
       github-actions:
         patterns: ["*"]
@@ -20,6 +24,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: chore(deps)
     groups:
       uv:
         patterns: ["*"]
