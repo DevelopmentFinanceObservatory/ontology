@@ -32,6 +32,15 @@ dev = [
     "pre-commit>=4.6.0",
 ]
 
+[tool.uv]
+# Resolve only releases at least seven days old, so a compromised release is
+# usually caught and yanked before a lock picks it up. A security fix younger
+# than the window needs a per-package exception, for example
+# `exclude-newer-package = { certifi = false }`, removed once it ages past it.
+exclude-newer = "7 days"
+# Relative `exclude-newer` durations need uv 0.9.17 or later.
+required-version = ">=0.9.17"
+
 [tool.ruff]
 line-length = 88
 target-version = "py313"
