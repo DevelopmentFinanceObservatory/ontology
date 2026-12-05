@@ -1,9 +1,9 @@
 version: 2
 
-# Weekly version updates, one grouped pull request per ecosystem. The 7-day
-# cooldown matches `exclude-newer` in pyproject.toml, so Dependabot proposes no
-# release that uv would refuse to lock. Security updates skip the cooldown but
-# not `exclude-newer`: a fix released less than seven days ago needs an
+# Weekly version updates, grouped per ecosystem into minor-and-patch and major
+# pull requests, plus one group for security updates. The 7-day cooldown matches `exclude-newer` in
+# pyproject.toml, so Dependabot proposes no release that uv would refuse to lock.
+# Security updates skip the cooldown but not `exclude-newer`: a fix released less than seven days ago needs an
 # `exclude-newer-package` entry, as the README describes.
 updates:
   - package-ecosystem: github-actions
@@ -15,7 +15,16 @@ updates:
     commit-message:
       prefix: ci
     groups:
-      github-actions:
+      github-actions-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+      github-actions-major:
+        applies-to: version-updates
+        update-types: [major]
+        patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
         patterns: ["*"]
 
   - package-ecosystem: uv
@@ -27,5 +36,14 @@ updates:
     commit-message:
       prefix: chore(deps)
     groups:
-      uv:
+      uv-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+      uv-major:
+        applies-to: version-updates
+        update-types: [major]
+        patterns: ["*"]
+      uv-security:
+        applies-to: security-updates
         patterns: ["*"]
