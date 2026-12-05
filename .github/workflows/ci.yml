@@ -11,23 +11,28 @@ on:
     branches: [dev, main]
     types: [opened, synchronize, reopened, ready_for_review]
 
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its superseded run. Pushes to dev and
+# main group by commit, so each merged tree finishes its own run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v8.3.2
-
-      - name: Cache uv
-        uses: actions/cache@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-uv-
+          persist-credentials: false
+
+      # setup-uv caches ~/.cache/uv on GitHub-hosted runners, keyed on uv.lock.
+      - name: Install uv
+        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
 
       - name: Set up Python 3.13
         run: uv python install '3.13'
@@ -44,29 +49,25 @@ jobs:
       - name: Run ty
         run: uv run ty check 'src/dfo_ontology'
 
-
   test:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         python-version: ["3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.3.2
-
-      - name: Cache uv
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('uv.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-uv-
+        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
 
       - name: Set up Python ${{ matrix.python-version }}
-        run: uv python install ${{ matrix.python-version }}
+        env:
+          PYTHON_VERSION: ${{ matrix.python-version }}
+        run: uv python install "$PYTHON_VERSION"
 
       - name: Install dependencies
         run: uv sync --frozen
@@ -74,9 +75,48 @@ jobs:
       - name: Run tests
         run: uv run pytest --cov='src/dfo_ontology' --cov-report=xml --cov-report=term
 
+      # Advisory only: the upload is tokenless on a public repository and stays
+      # out of the required `ci` check.
       - name: Upload coverage
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         if: matrix.python-version == '3.13'
         with:
           files: ./coverage.xml
 
+  # actionlint (with shellcheck over every run block) and zizmor read the files
+  # under .github only. The actionlint image is pinned by index digest and
+  # zizmor by release. zizmor runs offline, so the gate depends on no outside
+  # advisory feed. `just workflow-lint` runs the same two checks locally.
+  workflow-lint:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: >-
+          docker run --rm -v "$PWD:/repo" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -color
+
+      - name: zizmor
+        run: pipx run --spec zizmor==1.33.1 zizmor --offline .github
+
+  # The one check the rulesets require on dev and main. It fails unless every
+  # job above succeeded, so a failed, cancelled or skipped job blocks the merge.
+  # It skips with them on a draft, which GitHub will not merge.
+  ci:
+    if: always() && github.event.pull_request.draft != true
+    needs: [lint, test, workflow-lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to succeed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          jq -e 'all(. == "success")' <<< "$RESULTS"

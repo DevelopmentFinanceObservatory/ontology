@@ -108,7 +108,13 @@ With [just](https://github.com/casey/just) installed:
 just check            # ruff lint, ruff format check, ty and pytest, as in CI
 just fmt              # fix lint and formatting
 just compile prod     # compile a wiki; options go after the name
+just workflow-lint    # actionlint and zizmor over .github, as in CI (needs Docker)
 ```
+
+uv resolves only releases at least seven days old (`exclude-newer` in
+`pyproject.toml`). To take a security fix younger than that, add the package to
+`exclude-newer-package` with `false`, relock, and remove the entry once the release
+is a week old.
 
 Run `uv run pre-commit install` once to install the commit hooks. They run ruff, ty,
 codespell and a Markdown formatter, but not the tests. Some hooks rewrite files, so
